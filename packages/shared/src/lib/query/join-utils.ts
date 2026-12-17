@@ -180,8 +180,10 @@ export function normalizeFilters(filters?: QueryOptions['filters']): NormalizedF
   }
   const dnf = compileToDnf(filters)
   if (dnf.length === 0) return []
-  const nonEmpty = dnf.filter((disjunct) => disjunct.length > 0)
-  if (nonEmpty.length === 0) return []
+  // An empty disjunct is always true, so any $or containing one is a
+  // tautology: the filter imposes no restriction at all.
+  if (dnf.some((disjunct) => disjunct.length === 0)) return []
+  const nonEmpty = dnf
   if (nonEmpty.length === 1) {
     return nonEmpty[0].map((c) => ({ field: c.field, op: c.op, value: c.value }))
   }
