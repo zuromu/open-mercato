@@ -28,6 +28,7 @@ import { Badge } from '@open-mercato/ui/primitives/badge'
 import { StatusBadge } from '@open-mercato/ui/primitives/status-badge'
 import { PlotImportDialog } from '../../../components/PlotImportDialog'
 import { formatDisplayDateTime } from '@open-mercato/ui/primitives/date-format'
+import { useEudrPermissions } from '../../../components/useEudrPermissions'
 
 type PlotRow = {
   id: string
@@ -100,6 +101,7 @@ export default function EudrPlotsPage() {
   const router = useRouter()
   const scopeVersion = useOrganizationScopeVersion()
   const { confirm, ConfirmDialogElement } = useConfirmDialog()
+  const { canManagePlots } = useEudrPermissions()
   const [rows, setRows] = React.useState<PlotRow[]>([])
   const [page, setPage] = React.useState(1)
   const [pageSize, setPageSize] = React.useState(20)
@@ -383,7 +385,7 @@ export default function EudrPlotsPage() {
             setFilters({})
             setPage(1)
           }}
-          actions={(
+          actions={canManagePlots ? (
             <div className="flex flex-wrap items-center gap-2">
               <Button type="button" variant="outline" onClick={() => setImportOpen(true)}>
                 <Upload className="mr-2 size-4" aria-hidden="true" />
@@ -396,8 +398,8 @@ export default function EudrPlotsPage() {
                 </Link>
               </Button>
             </div>
-          )}
-          rowActions={(row) => (
+          ) : undefined}
+          rowActions={canManagePlots ? (row) => (
             <RowActions
               items={[
                 {
@@ -415,14 +417,14 @@ export default function EudrPlotsPage() {
                 },
               ]}
             />
-          )}
-          onRowClick={(row) => router.push(`/backend/eudr/plots/${row.id}`)}
+          ) : undefined}
+          onRowClick={canManagePlots ? (row) => router.push(`/backend/eudr/plots/${row.id}`) : undefined}
           rowClickActionIds={['edit']}
           emptyState={(
             <ListEmptyState
               entityName={translate('eudr.plots.list.entityName')}
-              createHref="/backend/eudr/plots/create"
-              createLabel={translate('eudr.plots.list.actions.create')}
+              createHref={canManagePlots ? '/backend/eudr/plots/create' : undefined}
+              createLabel={canManagePlots ? translate('eudr.plots.list.actions.create') : undefined}
             />
           )}
           sortable

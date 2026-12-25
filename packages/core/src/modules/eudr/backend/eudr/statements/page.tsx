@@ -27,6 +27,7 @@ import { useLocale, useT } from '@open-mercato/shared/lib/i18n/context'
 import type { EudrActivityType, EudrCommodity, EudrRiskConclusion, EudrRiskTier, EudrStatementStatus } from '../../../data/validators'
 import { commodityOptions, statementStatusOptions, statusBadgeVariant, translateEudrErrorMessage } from '../../../components/formConfig'
 import { canDeleteStatement } from '../../../lib/statement-lifecycle'
+import { useEudrPermissions } from '../../../components/useEudrPermissions'
 import { formatDisplayDateTime } from '@open-mercato/ui/primitives/date-format'
 import {
   riskConclusionBadgeVariant,
@@ -71,6 +72,7 @@ export default function EudrStatementsPage() {
   const router = useRouter()
   const scopeVersion = useOrganizationScopeVersion()
   const { confirm, ConfirmDialogElement } = useConfirmDialog()
+  const { canManageStatements } = useEudrPermissions()
   const [rows, setRows] = React.useState<StatementRow[]>([])
   const [page, setPage] = React.useState(1)
   const [pageSize, setPageSize] = React.useState(20)
@@ -353,15 +355,17 @@ export default function EudrStatementsPage() {
                   <SegmentedControlItem key={option.value} value={option.value}>{option.label}</SegmentedControlItem>
                 ))}
               </SegmentedControl>
-              <Button asChild>
-                <Link href="/backend/eudr/statements/create">
-                  <Plus className="size-4" aria-hidden />
-                  {translate('eudr.statements.list.actions.create')}
-                </Link>
-              </Button>
+              {canManageStatements ? (
+                <Button asChild>
+                  <Link href="/backend/eudr/statements/create">
+                    <Plus className="size-4" aria-hidden />
+                    {translate('eudr.statements.list.actions.create')}
+                  </Link>
+                </Button>
+              ) : null}
             </>
           )}
-          rowActions={(row) => {
+          rowActions={canManageStatements ? (row) => {
             const items: RowActionItem[] = [
               {
                 id: 'edit',
@@ -385,14 +389,14 @@ export default function EudrStatementsPage() {
               })
             }
             return <RowActions items={items} />
-          }}
-          onRowClick={(row) => router.push(`/backend/eudr/statements/${row.id}`)}
+          } : undefined}
+          onRowClick={canManageStatements ? (row) => router.push(`/backend/eudr/statements/${row.id}`) : undefined}
           rowClickActionIds={['edit']}
           emptyState={(
             <ListEmptyState
               entityName={translate('eudr.statements.list.entityName')}
-              createHref="/backend/eudr/statements/create"
-              createLabel={translate('eudr.statements.list.actions.create')}
+              createHref={canManageStatements ? '/backend/eudr/statements/create' : undefined}
+              createLabel={canManageStatements ? translate('eudr.statements.list.actions.create') : undefined}
             />
           )}
           sortable

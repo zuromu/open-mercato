@@ -19,6 +19,7 @@ let mockSearchParams = new URLSearchParams()
 const mockRunMutation = jest.fn()
 const mockConfirm = jest.fn(async () => true)
 const mockFlash = jest.fn()
+let mockGrantedFeatures: string[] = ['eudr.statements.manage']
 
 const messages: Record<string, string> = {
   'eudr.errors.archivedReadOnly': 'Archived statements are read-only.',
@@ -52,6 +53,15 @@ jest.mock('next/link', () => ({
   ),
 }))
 
+jest.mock('@open-mercato/ui/backend/BackendChromeProvider', () => ({
+  useBackendChrome: () => ({
+    payload: { grantedFeatures: mockGrantedFeatures },
+    isLoading: false,
+    isReady: true,
+    refresh: jest.fn(),
+  }),
+}))
+
 jest.mock('@open-mercato/ui/backend/Page', () => ({
   Page: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   PageBody: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
@@ -61,17 +71,23 @@ jest.mock('@open-mercato/ui/backend/DataTable', () => ({
   DataTable: ({
     data,
     rowActions,
+    actions,
+    emptyState,
   }: {
     data?: StatementRowStub[]
     rowActions?: (row: StatementRowStub) => React.ReactNode
+    actions?: React.ReactNode
+    emptyState?: React.ReactNode
   }) => (
     <div>
+      <div data-testid="table-actions">{actions}</div>
       {(data ?? []).map((row) => (
         <div key={row.id} data-testid={`row-${row.id}`}>
           {row.title}
           {rowActions?.(row)}
         </div>
       ))}
+      <div data-testid="table-empty-state">{emptyState}</div>
     </div>
   ),
 }))
@@ -154,6 +170,7 @@ describe('EUDR statements list', () => {
     mockSearchParams = new URLSearchParams()
     jest.clearAllMocks()
     mockConfirm.mockResolvedValue(true)
+    mockGrantedFeatures = ['eudr.statements.manage']
   })
 
   it('loads available statements directly from the overview link', async () => {
@@ -206,6 +223,18 @@ describe('EUDR statements list', () => {
     await waitFor(() => expect(mockFlash).toHaveBeenCalled())
     expect(mockFlash).toHaveBeenCalledWith('Could not delete the statement.', 'error')
   })
+
+  it('hides create, row actions and row navigation from a view-only user', async () => {
+    mockGrantedFeatures = ['eudr.statements.view']
+
+    await renderListWith([statementRow('draft-1', 'draft')])
+
+    expect(screen.queryByText('eudr.statements.list.actions.create')).toBeNull()
+    expect(screen.queryByTestId('action-edit')).toBeNull()
+    expect(screen.queryByTestId('action-duplicate')).toBeNull()
+    expect(screen.queryByTestId('action-delete')).toBeNull()
+  })
+
   it('reloads current rows when an undo is refused', async () => {
     setOperationOwner('operator', { tenantId: 'tenant', organizationId: 'organization' })
     clearAllOperations()

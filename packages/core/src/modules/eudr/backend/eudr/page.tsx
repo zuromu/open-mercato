@@ -27,6 +27,7 @@ import { sumDecimals } from '@open-mercato/shared/lib/decimal'
 import type { AnnualReport } from '../../lib/annual-report'
 import { translatePlural } from '../../lib/plural'
 import { formatDisplayDate, formatDisplayDateTime } from '@open-mercato/ui/primitives/date-format'
+import { useEudrPermissions } from '../../components/useEudrPermissions'
 
 type StatusCounts = Record<string, number>
 
@@ -91,18 +92,29 @@ function isPastDue(value: string): boolean {
 }
 
 function QueueRow({ href, label, meta, metaClassName }: {
-  href: string
+  href?: string
   label: string
   meta: string
   metaClassName?: string
 }) {
+  const className = 'flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2 text-sm'
+  const content = (
+    <>
+      <span title={label} className="min-w-0 flex-1 basis-1/2 truncate font-medium">{label}</span>
+      <span className={`min-w-0 max-w-full break-words text-xs tabular-nums ${metaClassName ?? 'text-muted-foreground'}`}>{meta}</span>
+    </>
+  )
+
+  if (!href) {
+    return <div className={className}>{content}</div>
+  }
+
   return (
     <Link
       href={href}
-      className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2 text-sm hover:bg-muted/50 focus-visible:shadow-focus"
+      className={`${className} hover:bg-muted/50 focus-visible:shadow-focus`}
     >
-      <span title={label} className="min-w-0 flex-1 basis-1/2 truncate font-medium">{label}</span>
-      <span className={`min-w-0 max-w-full break-words text-xs tabular-nums ${metaClassName ?? 'text-muted-foreground'}`}>{meta}</span>
+      {content}
     </Link>
   )
 }
@@ -323,6 +335,7 @@ export default function EudrOverviewPage() {
   const translate = useT()
   const locale = useLocale()
   const scopeVersion = useOrganizationScopeVersion()
+  const { canManageSubmissions } = useEudrPermissions()
   const [overview, setOverview] = React.useState<ComplianceOverview | null>(null)
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
@@ -467,7 +480,7 @@ export default function EudrOverviewPage() {
                 {queues.incompleteSubmissions.map((item) => (
                   <QueueRow
                     key={item.id}
-                    href={item.url}
+                    href={canManageSubmissions ? item.url : undefined}
                     label={item.label ?? recordUnavailableLabel}
                     meta={`${item.completeness}%`}
                   />
