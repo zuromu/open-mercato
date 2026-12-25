@@ -131,7 +131,7 @@ describe('EditEudrEvidenceSubmissionPage optimistic-lock snapshot', () => {
     ['submitted', true],
     ['available', true],
     ['draft', false],
-    ['inaccessible', true],
+    ['inaccessible', false],
   ])('respects the linked statement state %s for both evidence and attachments', async (status, readOnly) => {
     apiCallMock
       .mockResolvedValueOnce({ ok: true, result: { items: [{ ...submissionRecord(STALE_UPDATED_AT), statementId: 'stmt-1' }] } })
@@ -150,7 +150,7 @@ describe('EditEudrEvidenceSubmissionPage optimistic-lock snapshot', () => {
     }
   })
 
-  it('reports a failed statement lookup and keeps the submission read-only', async () => {
+  it('reports a failed statement lookup and keeps the submission editable', async () => {
     const failure = new TypeError('Failed to fetch')
     apiCallMock
       .mockResolvedValueOnce({ ok: true, result: { items: [{ ...submissionRecord(STALE_UPDATED_AT), statementId: 'stmt-1' }] } })
@@ -159,8 +159,9 @@ describe('EditEudrEvidenceSubmissionPage optimistic-lock snapshot', () => {
     const unregister = registerTelemetryErrorReporter(report)
     try {
       renderWithProviders(<EditEudrEvidenceSubmissionPage params={{ id: 'sub-1' }} />)
-      expect(await screen.findByTestId('mock-upload')).toBeDisabled()
-      expect(crudFormPropsCapture.current?.readOnly).toBe(true)
+      expect(await screen.findByTestId('mock-upload')).not.toBeDisabled()
+      expect(crudFormPropsCapture.current?.readOnly).toBe(false)
+      expect(crudFormPropsCapture.current?.deleteVisible).toBe(true)
       expect(report).toHaveBeenCalledTimes(1)
       expect(report).toHaveBeenCalledWith(failure, { module: 'eudr', code: 'eudr.submission_statements_load_failed' })
     } finally {

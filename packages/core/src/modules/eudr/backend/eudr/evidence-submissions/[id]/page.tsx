@@ -175,7 +175,7 @@ export default function EditEudrEvidenceSubmissionPage({ params }: { params?: { 
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
   const [statementStatus, setStatementStatus] = React.useState<EudrStatementStatus | null>(null)
-  const readOnly = Boolean(record?.statementId && statementStatus !== 'draft')
+  const readOnly = Boolean(record?.statementId && statementStatus !== null && statementStatus !== 'draft')
   const [notFound, setNotFound] = React.useState(false)
 
   React.useEffect(() => {
